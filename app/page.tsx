@@ -1,65 +1,183 @@
-import Image from "next/image";
+"use client";
+
+import { useEffect, useState, useRef } from "react";
+import io from "socket.io-client";
+import Avatar from "./components/Avatar";
+import "./globals.css";
+
+const socket = io("http://localhost:3000");
 
 export default function Home() {
+  const [texto, setTexto] = useState("");
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [audioLiberado, setAudioLiberado] = useState(false);
+
+  // 🔥 WAKE WORD + ESCUTA CONTÍNUA
+  useEffect(() => {
+    const SpeechRecognition =
+      (window as any).SpeechRecognition ||
+      (window as any).webkitSpeechRecognition;
+
+    if (!SpeechRecognition) return;
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = "pt-BR";
+    recognition.continuous = true;
+    recognition.interimResults = false;
+
+    let isRunning = false;
+
+    const start = () => {
+      if (isRunning) return;
+      try {
+        recognition.start();
+        isRunning = true;
+      } catch {}
+    };
+
+    recognition.onend = () => {
+      isRunning = false;
+      setTimeout(start, 500);
+    };
+
+    recognition.onresult = (event: any) => {
+      const transcript = event.results[event.results.length - 1][0].transcript.toLowerCase();
+      if (transcript.includes("gabizinha")) {
+        const comando = transcript.replace("gabizinha", "").trim();
+        if (comando) enviar(comando);
+      }
+    };
+
+    start();
+  }, []);
+
+    // 🎭 EXPRESSÕES
+  function controlarAvatar(emocao: string) {
+    const avatar = (window as any).avatar;
+    if (!avatar) return;
+    try {
+      avatar.expression(emocao || "neutral");
+    } catch {
+      avatar.expression("neutral");
+    }
+  }
+
+  // 🗣️ LIP SYNC SINCRONIZADO
+  function lipSync(texto: string) {
+    const avatar = (window as any).avatar;
+    if (!avatar || !texto) return;
+
+    let talking = true;
+    const palavras = texto.split(" ").length;
+    // Ajuste de tempo: ~250ms por palavra em português é uma média segura
+    const duracaoEstimada = Math.min(3000, palavras * 80 + 300);
+
+    const interval = setInterval(() => {
+      if (!talking) {
+        clearInterval(interval);
+        avatar.internalModel?.coreModel?.setParameterValueById("ParamMouthOpenY", 0);
+        return;
+      }
+
+      // Movimento aleatório para simular fala
+      const value = Math.random() * 0.8; 
+      avatar.internalModel?.coreModel?.setParameterValueById("ParamMouthOpenY", value);
+    }, 80);
+
+    setTimeout(() => {
+      talking = false;
+    }, duracaoEstimada);
+  }
+
+  // 🔥 ESCUTA SOCKET + REPRODUÇÃO DE ÁUDIO
+  useEffect(() => {
+  socket.on("resposta", ({ texto, emocao, audio }) => {
+    setTexto(texto);
+
+    // Pequeno delay de 300ms para garantir que o backend terminou de salvar o .mp3
+    setTimeout(() => {
+      const audioUrl = audio 
+        ? `http://localhost:3000${audio}?t=${Date.now()}` 
+        : `http://localhost:3000/audio/voice.mp3?t=${Date.now()}`;
+
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
+
+      const novoAudio = new Audio();
+      
+      // Evento de erro para diagnóstico
+      novoAudio.onerror = () => {
+        console.error("❌ O arquivo de áudio não foi encontrado ou está corrompido na URL:", audioUrl);
+      };
+
+      novoAudio.src = audioUrl;
+      audioRef.current = novoAudio;
+
+      novoAudio.onplay = () => {
+        controlarAvatar(emocao);
+        lipSync(texto);
+      };
+
+      novoAudio.play().catch(err => {
+        console.warn("⚠️ Autoplay bloqueado ou arquivo inacessível.", err);
+      });
+    }, 300); // Aguarda 300ms antes de pedir o arquivo
+  });
+
+  return () => {
+    socket.off("resposta");
+  };
+}, []);
+  function enviar(msg: string) {
+    socket.emit("perguntar", msg);
+  }
+
+
+
+  // 🪄 MOVIMENTO NATURAL (IDLE)
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const avatar = (window as any).avatar;
+      if (!avatar) return;
+      avatar.x += Math.sin(Date.now() / 800) * 0.1;
+      avatar.y += Math.cos(Date.now() / 1000) * 0.1;
+    }, 16);
+    return () => clearInterval(interval);
+  }, []);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="vtuber-container">
+      <div className="avatar-wrapper">
+        <Avatar />
+      </div>
+
+      <div className="chat-box">
+        {texto || "Diga 'Gabizinha' e faça uma pergunta..."}
+      </div>
+
+
+      <div className="input-box">
+        <input
+          placeholder="Ou digite aqui..."
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              enviar(e.currentTarget.value);
+              e.currentTarget.value = "";
+            }
+          }}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      </div>
+      {!audioLiberado && (
+  <button
+    onClick={() => {
+      setAudioLiberado(true);
+      new Audio().play().catch(() => {});
+    }}
+  >
+    🔊 Ativar voz da Gabizinha
+  </button>
+)}
     </div>
   );
 }

@@ -1,26 +1,109 @@
-@import "tailwindcss";
-
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  padding: 0;
+  background-image: url('/background.jpg');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed; /* Mantém o fundo firme ao redimensionar */
+  
+  color: white; /* Alterado para branco para melhor contraste */
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.vtuber-container {
+  position: relative;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+}
+
+/* 🎭 Avatar (Posição mantida conforme solicitado) */
+.avatar-wrapper {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 40vw;
+  height: 100vh;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+.avatar-wrapper canvas {
+  width: 100%;
+  height: auto;
+  /* Filtro leve para integrar o avatar ao ambiente (opcional) */
+  filter: drop-shadow(0 10px 20px rgba(0,0,0,0.2));
+}
+
+/* 💬 Chat - Estilo Ghibli/Moderno */
+.chat-box {
+  position: absolute;
+  bottom: 130px; /* Subi um pouco para dar respiro */
+  left: 50%;
+  transform: translateX(-50%);
+
+  /* Efeito Vidro Refinado */
+  background: rgba(255, 255, 255, 0.925); 
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+  
+  padding: 16px 24px;
+  border-radius: 20px; /* Bordas mais arredondadas combinam com o estilo anime */
+
+  color: #080808;
+  font-size: 16px;
+  font-weight: 500;
+  max-width: 80%;
+  text-align: center;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.2); /* Sombra no texto para ler melhor no claro */
+}
+
+/* ⌨️ Input */
+.input-box {
+  position: absolute;
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 400px;
+  max-width: 90%;
+}
+
+.input-box input {
+  width: 100%;
+  padding: 14px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.2); /* Fundo levemente escuro para destacar do chão claro */
+  color: white;
+  outline: none;
+  transition: all 0.3s ease;
+  box-sizing: border-box;
+}
+
+/* Efeito de foco no Input */
+.input-box input:focus {
+  background: rgba(0, 0, 0, 0.4);
+  border-color: #a3d8f4; /* Um azul claro que combina com o céu da imagem */
+  box-shadow: 0 0 15px rgba(163, 216, 244, 0.4);
+}
+
+/* Placeholder (texto de fundo do input) */
+.input-box input::placeholder {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+@media (max-width: 768px) {
+  .avatar-wrapper {
+    width: 70vw; /* Aumentado levemente para mobile */
+  }
+  .chat-box {
+    width: 85%;
+    font-size: 14px;
+    bottom: 110px;
+  }
 }
